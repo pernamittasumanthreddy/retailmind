@@ -1,0 +1,50 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: retailmind
+      POSTGRES_USER: retailmind
+      POSTGRES_PASSWORD: retailmind_dev_password
+    volumes:
+      - retailmind_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U retailmind"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: .
+      dockerfile: docker/backend.Dockerfile
+    environment:
+      DJANGO_SECRET_KEY: retailmind-docker-secret-key-change-in-prod
+      DJANGO_DEBUG: "false"
+      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1,backend
+      DB_ENGINE: postgres
+      POSTGRES_DB: retailmind
+      POSTGRES_USER: retailmind
+      POSTGRES_PASSWORD: retailmind_dev_password
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      CORS_ALLOWED_ORIGINS: http://localhost:3000,http://127.0.0.1:3000
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - retailmind_ml:/app/backend/ml_artifacts
+
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/frontend.Dockerfile
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+
+volumes:
+  retailmind_pgdata:
+  retailmind_ml:
