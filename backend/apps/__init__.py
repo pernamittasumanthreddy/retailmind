@@ -1,0 +1,1 @@
+"""RetailMind backend domain applications."""
